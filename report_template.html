@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__ 일봉 스캔 보고서</title>
+<style>
+:root {
+  --bg: #ECEEF2; --surface: #FFFFFF; --surface-2: #F4F5F8; --line: #D8DCE3;
+  --fg: #151922; --muted: #596372;
+  --up: #D12F47; --down: #2A69D4; --good: #1C9A68; --warn: #A86B00;
+  --ma20: #1C9A68;
+  --sans: "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+  --mono: Consolas, "SFMono-Regular", Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0D1014; --surface: #151A20; --surface-2: #1B212A; --line: #29313B;
+    --fg: #E6EAF0; --muted: #96A1AF;
+    --up: #F0617A; --down: #5E9BFF; --good: #38C68F; --warn: #E3A33B; --ma20: #38C68F;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 15px; line-height: 1.55; padding: 20px max(16px, env(safe-area-inset-right, 0px)) 56px max(16px, env(safe-area-inset-left, 0px)); }
+.wrap { max-width: 1100px; margin: 0 auto; display: grid; gap: 16px; }
+.wrap > * { min-width: 0; }
+.back { font-size: 13.5px; color: var(--muted); text-decoration: none; display: inline-block; margin-bottom: 6px; }
+.back:hover { color: var(--fg); text-decoration: underline; }
+.searchrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 12px; }
+.searchrow label { font-size: 13px; color: var(--muted); }
+.searchrow input { font: inherit; font-size: 14px; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; min-height: 36px; width: min(320px, 100%); }
+.searchrow input:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+h1 { margin: 0; font-size: 22px; line-height: 1.25; }
+h2 { margin: 0; font-size: 17px; line-height: 1.3; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+h2 small { font-size: 13px; font-weight: 400; color: var(--muted); }
+.meta { color: var(--muted); font-size: 13.5px; display: grid; gap: 2px; margin-top: 4px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+.sum { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.sum div { display: grid; }
+.sum b { font-size: 22px; font-variant-numeric: tabular-nums; }
+.sum span { font-size: 12.5px; color: var(--muted); }
+.note { font-size: 12.5px; color: var(--muted); }
+.progress { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; margin-top: 8px; }
+.progress i { display: block; height: 100%; width: 0; background: var(--fg); }
+section.list { display: grid; gap: 10px; }
+.hd { display: grid; gap: 4px; }
+.item { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.item > button { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; padding: 12px 14px; display: grid; grid-template-columns: 28px minmax(130px, 1.2fr) 110px 130px minmax(0, 1.6fr); gap: 6px 14px; align-items: center; }
+.item > button:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; border-radius: 10px; }
+.item > button:hover { background: var(--surface-2); border-radius: 10px; }
+.rk { font-family: var(--mono); color: var(--muted); font-size: 13px; }
+.nm b { font-weight: 600; }
+.nm span { display: block; font-size: 12px; color: var(--muted); font-family: var(--mono); }
+.px { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 14px; }
+.px span { display: block; font-size: 12.5px; }
+.sc { display: grid; gap: 3px; font-size: 12.5px; color: var(--muted); }
+.sc b { color: var(--fg); font-family: var(--mono); font-size: 14px; }
+.bar { height: 6px; border-radius: 3px; background: var(--surface-2); position: relative; overflow: hidden; border: 1px solid var(--line); }
+.bar i { position: absolute; top: 0; bottom: 0; }
+.bar .mid { left: 50%; width: 1px; background: var(--muted); opacity: .6; }
+.tags { display: flex; flex-wrap: wrap; gap: 5px; grid-column: 2 / -1; }
+.tag { font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); }
+.tag.bull { color: var(--up); border-color: var(--up); background: transparent; }
+.tag.bear { color: var(--down); border-color: var(--down); background: transparent; }
+.tag.dim { color: var(--muted); }
+.spark { display: block; width: 100%; max-width: 130px; height: 34px; }
+.det { display: none; padding: 4px 14px 14px; border-top: 1px solid var(--line); }
+.item.open .det { display: grid; gap: 12px; }
+.det h3 { margin: 10px 0 4px; font-size: 13px; color: var(--muted); font-weight: 500; }
+.det p { margin: 0; font-size: 14px; }
+.det ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; }
+.kv { display: flex; flex-wrap: wrap; gap: 4px 18px; font-family: var(--mono); font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ck { display: grid; grid-template-columns: 72px 1fr; gap: 2px 10px; font-size: 14px; }
+.ck b { font-weight: 500; color: var(--muted); }
+.ck .ok { color: var(--good); } .ck .warn { color: var(--warn); } .ck .bad { color: var(--muted); }
+.empty { color: var(--muted); font-size: 14px; padding: 10px 2px; }
+details.fail { font-size: 13px; color: var(--muted); }
+details.fail summary { cursor: pointer; }
+.more { all: unset; cursor: pointer; font-size: 13.5px; color: var(--fg); padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); justify-self: start; }
+.more:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+@media (max-width: 760px) {
+  .item > button { grid-template-columns: 24px 1fr 110px; }
+  .item > button .sc, .item > button .tags { grid-column: 2 / -1; }
+  .item > button .spark { grid-column: 3; grid-row: 1; justify-self: end; }
+  .item > button .px { grid-column: 2; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="back" id="back" href="#">← 시장 목록</a>
+    <h1 id="ttl">__TITLE__ 일봉 스캔 보고서</h1>
+    <div class="meta" id="meta"></div>
+  </header>
+
+  <div class="card" id="head">
+    <div class="sum" id="sum"></div>
+    <div class="progress" id="prog"><i id="progBar"></i></div>
+    <p class="note" id="progTxt" style="margin:8px 0 0">데이터를 여는 중...</p>
+    <div class="searchrow" id="searchrow" hidden><label for="q">종목 찾기</label><input id="q" type="search" placeholder="종목명 또는 코드" autocomplete="off"></div>
+  </div>
+
+  <section class="list" id="buy" hidden></section>
+  <section class="list" id="watch" hidden></section>
+  <section class="list" id="caution" hidden></section>
+
+  <div class="card">
+    <p class="note" style="margin:0">이 보고서는 일봉의 이동평균선, 캔들 패턴, 차트 패턴 조건을 기계적으로 검사한 결과입니다. "후보"는 조건을 충족한 종목일 뿐이며 매수 추천이나 투자 권유가 아닙니다. 패턴은 틀릴 수 있고, 확인 기준과 손절 기준은 참고용입니다. 종목별 최근 뉴스, 실적, 시장 상황은 반영하지 않았습니다.</p>
+    <details class="fail" id="fail" style="margin-top:10px" hidden><summary id="failSum"></summary><div id="failList" style="margin-top:6px"></div></details>
+  </div>
+</div>
+
+<script>
+/*__ENGINE__*/
+</script>
+<script>
+/*__DATA__*/
+</script>
+<script>
+(function () {
+'use strict';
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const sgn = (v) => (v >= 0 ? '+' : '') + v.toFixed(1) + '%';
+const STATUS = { confirmed: '확인됨', pending: '다음 봉 확인 대기', unconfirmed: '확인 안 됨', forming: '형성 중', watch: '관찰', info: '참고', failed: '실패' };
+const results = [];
+
+let DATA = null;
+let f0 = (v) => Math.round(v).toLocaleString('ko-KR');
+const dstr = (n) => { const s = String(n); return '20' + s.slice(0, 2) + '-' + s.slice(2, 4) + '-' + s.slice(4, 6); };
+async function openData() {
+  if (typeof DecompressionStream === 'undefined') throw new Error('이 브라우저는 압축 데이터를 열 수 없습니다. 최신 크롬, 엣지, 사파리(16.4 이상)로 열어 주세요.');
+  const bin = atob(DATA_GZ), u8 = new Uint8Array(bin.length);
+  for (let k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k);
+  const stream = new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return JSON.parse(await new Response(stream).text());
+}
+const money = (v) => (DATA.cur === 'USD' ? '$' : '') + f0(v);
+
+function sigsOf(r) {
+  return [].concat(r.recentCandles, r.recentCharts).filter((s) => s.key !== 'bigBull' && s.key !== 'bigBear' && s.bias !== 'neutral' && s.status !== 'failed');
+}
+function classify(x) {
+  const r = x.r, sigs = sigsOf(r);
+  const bull = sigs.filter((s) => s.bias === 'bull'), bear = sigs.filter((s) => s.bias === 'bear');
+  const bearConf = bear.some((s) => s.status === 'confirmed');
+  const bullConf = bull.some((s) => s.status === 'confirmed');
+  const near20 = r.ma.near20;
+  x.sigs = sigs;
+  x.bullConf = bullConf;
+  x.rank = r.score + (bullConf ? 12 : 0) + (near20 ? 6 : 0);
+  if (bull.length && !bearConf && r.score >= 25 && r.ma.align !== 'down') return 'buy';
+  if (bearConf || r.score <= -35) return 'caution';
+  const wl = r.charts.filter((c) => (c.status === 'watch' || c.status === 'forming') && c.bias !== 'bear');
+  if (wl.length) { x.wl = wl; return 'watch'; }
+  return null;
+}
+function spark(r) {
+  const n = r.bars.length, k = Math.min(60, n), from = n - k;
+  const cl = r.bars.slice(from).map((b) => b.close);
+  const m = r.ind.ma20.slice(from).map((v) => v);
+  const all = cl.concat(m.filter((v) => v != null));
+  const lo = Math.min.apply(null, all), hi = Math.max.apply(null, all), W = 130, H = 34;
+  const X = (i) => (i / (k - 1) * (W - 2) + 1).toFixed(1), Y = (v) => (H - 3 - (v - lo) / ((hi - lo) || 1) * (H - 6)).toFixed(1);
+  let p1 = '', p2 = '';
+  cl.forEach((v, i) => { p1 += (i ? 'L' : 'M') + X(i) + ' ' + Y(v); });
+  m.forEach((v, i) => { if (v != null) p2 += (p2 ? 'L' : 'M') + X(i) + ' ' + Y(v); });
+  const up = cl[cl.length - 1] >= cl[0];
+  return '<svg class="spark" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true"><path d="' + p2 + '" fill="none" stroke="var(--ma20)" stroke-width="1.2"/><path d="' + p1 + '" fill="none" stroke="var(' + (up ? '--up' : '--down') + ')" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+}
+function tagsFor(x, kind) {
+  const list = kind === 'watch' ? x.wl : x.sigs;
+  return list.slice(0, 4).map((s) => '<span class="tag ' + (s.bias === 'neutral' ? '' : s.bias) + '">' + esc(s.name.split('(')[0]) + ' · ' + STATUS[s.status] + '</span>').join('')
+    + (x.r.ma.near20 ? '<span class="tag dim">20일선 근처</span>' : '');
+}
+function levelsFor(x, kind) {
+  const r = x.r, c = r.bars[r.bars.length - 1].close, out = [];
+  const s = (kind === 'watch' ? x.wl : x.sigs).find((q) => q.trigger != null || q.upper != null);
+  if (s) {
+    if (kind === 'watch' && s.upper != null) { out.push('위쪽 기준 ' + money(s.upper) + ' (' + sgn((s.upper / c - 1) * 100) + ')'); out.push('아래쪽 기준 ' + money(s.lower) + ' (' + sgn((s.lower / c - 1) * 100) + ')'); }
+    else {
+      if (s.trigger != null) out.push((s.bias === 'bear' ? '확인 기준(이탈) ' : '확인 기준(돌파) ') + money(s.trigger) + ' (' + sgn((s.trigger / c - 1) * 100) + ')');
+      if (s.stop != null) out.push('손절 기준 ' + money(s.stop) + ' (' + sgn((s.stop / c - 1) * 100) + ')');
+      if (s.target != null) out.push('측정 목표(참고) ' + money(s.target));
+    }
+  }
+  const r1 = r.levels.resistance[0], s1 = r.levels.support[0];
+  if (r1) out.push('가까운 저항 ' + money(r1.p) + ' ' + r1.t);
+  if (s1) out.push('가까운 지지 ' + money(s1.p) + ' ' + s1.t);
+  return out;
+}
+function itemHTML(x, i, kind) {
+  const r = x.r, b = r.bars[r.bars.length - 1], pc = r.bars[r.bars.length - 2].close, ch = (b.close / pc - 1) * 100;
+  const v = r.score, w = Math.abs(v) / 2;
+  const bar = '<div class="bar"><i style="' + (v >= 0 ? 'left:50%' : 'right:50%') + ';width:' + w + '%;background:var(' + (v >= 0 ? '--up' : '--down') + ')"></i><i class="mid"></i></div>';
+  const lv = levelsFor(x, kind);
+  const sg = (kind === 'watch' ? x.wl : x.sigs);
+  return '<div class="item"><button type="button" aria-expanded="false">'
+    + '<span class="rk">' + (i + 1) + '</span>'
+    + '<span class="nm"><b>' + esc(x.name) + '</b><span>' + esc(x.code) + '</span></span>'
+    + '<span class="px">' + money(b.close) + '<span style="color:var(' + (ch >= 0 ? '--up' : '--down') + ')">' + sgn(ch) + '</span></span>'
+    + spark(r)
+    + '<span class="sc"><span>점수 <b>' + (v > 0 ? '+' : '') + v + '</b> · ' + esc(r.label) + '</span>' + bar + '</span>'
+    + '<span class="tags">' + tagsFor(x, kind) + '</span></button>'
+    + '<div class="det">'
+    + (lv.length ? '<div class="kv">' + lv.map((t) => '<span>' + esc(t) + '</span>').join('') + '</div>' : '')
+    + '<div><h3>감지된 신호</h3><ul>' + sg.map((s) => '<li><b>' + esc(s.name) + '</b> (' + STATUS[s.status] + ') ' + esc(s.desc) + '</li>').join('') + '</ul></div>'
+    + '<div><h3>체크리스트</h3><div class="ck">' + r.checklist.map((k) => '<b>' + esc(k.label) + '</b><span class="' + k.state + '">' + esc(k.text) + '</span>').join('') + '</div></div>'
+    + '</div></div>';
+}
+function renderSection(id, title, sub, arr, kind, limit) {
+  const el = $('#' + id);
+  el.hidden = false;
+  const shown = arr.slice(0, limit);
+  el.innerHTML = '<div class="hd"><h2>' + esc(title) + ' <small>' + arr.length + '종목' + (arr.length > limit ? ' 중 상위 ' + limit + '개' : '') + '</small></h2><p class="note" style="margin:0">' + esc(sub) + '</p></div>'
+    + (shown.length ? shown.map((x, i) => itemHTML(x, i, kind)).join('') : '<p class="empty">조건에 맞는 종목이 없습니다.</p>')
+    + (arr.length > limit ? '<button class="more" type="button" data-more="1">나머지 ' + (arr.length - limit) + '종목도 보기</button>' : '');
+  const more = el.querySelector('[data-more]');
+  if (more) more.addEventListener('click', () => {
+    more.remove();
+    el.insertAdjacentHTML('beforeend', arr.slice(limit).map((x, i) => itemHTML(x, i + limit, kind)).join(''));
+    bind(el);
+  });
+  bind(el);
+}
+function bind(root) {
+  root.querySelectorAll('.item > button:not([data-b])').forEach((b) => {
+    b.dataset.b = '1';
+    b.addEventListener('click', () => { const it = b.parentElement; const o = it.classList.toggle('open'); b.setAttribute('aria-expanded', String(o)); });
+  });
+}
+let G = null;
+function matches(x, q) { return !q || x.name.toLowerCase().indexOf(q) >= 0 || x.code.toLowerCase().indexOf(q) >= 0; }
+function renderAll() {
+  const q = $('#q').value.trim().toLowerCase();
+  const f = (arr) => arr.filter((x) => matches(x, q));
+  renderSection('buy', '상승 후보', '이동평균선이 역배열이 아니고, 최근 3봉 안에 상승 신호가 있으며 점수가 +25 이상인 종목입니다. 확인 대기 신호는 다음 봉 종가로 확인하세요.', f(G.buy), 'buy', 30);
+  renderSection('watch', '돌파 대기', '삼각형·박스권·깃발이 형성 중이라 방향이 아직 정해지지 않은 종목입니다. 종가가 위쪽 기준선을 넘으면 상승 쪽으로 확인됩니다.', f(G.watch), 'watch', 20);
+  renderSection('caution', '주의 종목', '하락 신호가 확인됐거나 점수가 -35 이하인 종목입니다. 보유 중이라면 손절 기준을 점검하세요.', f(G.caution), 'caution', 20);
+}
+function finish() {
+  G = { buy: [], watch: [], caution: [] };
+  results.forEach((x) => { const k = classify(x); if (k) G[k].push(x); });
+  G.buy.sort((a, b) => b.rank - a.rank);
+  G.caution.sort((a, b) => a.r.score - b.r.score);
+  G.watch.sort((a, b) => b.r.score - a.r.score);
+  $('#sum').innerHTML = '<div><b>' + results.length + '</b><span>분석한 종목</span></div><div><b style="color:var(--up)">' + G.buy.length + '</b><span>상승 후보</span></div><div><b>' + G.watch.length + '</b><span>돌파 대기</span></div><div><b style="color:var(--down)">' + G.caution.length + '</b><span>주의</span></div>';
+  $('#prog').hidden = true;
+  $('#progTxt').textContent = '각 줄을 누르면 신호 설명, 확인·손절 기준, 체크리스트가 펼쳐집니다. 상승 후보는 점수와 확인 여부, 20일선 근처 여부를 합산한 순서입니다.';
+  $('#searchrow').hidden = false;
+  let tm = 0;
+  $('#q').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(renderAll, 150); });
+  renderAll();
+  if (DATA.failed && DATA.failed.length) {
+    $('#fail').hidden = false;
+    $('#failSum').textContent = '제외했거나 받지 못한 종목 ' + DATA.failed.length + '개';
+    $('#failList').textContent = DATA.failed.map((f) => f[1] + '(' + f[0] + ') ' + f[2]).join(', ');
+  }
+}
+function run() {
+  const total = DATA.stocks.length; let i = 0;
+  function step() {
+    const end = Math.min(i + 10, total);
+    for (; i < end; i++) {
+      const s = DATA.stocks[i];
+      const bars = s.bars.map((r) => ({ date: dstr(r[0]), open: r[1], high: r[2], low: r[3], close: r[4], volume: r[5] }));
+      const r = Engine.analyze(bars);
+      if (!r.error && r.bars.length >= 60) results.push({ code: s.code, name: s.name, r: r });
+    }
+    $('#progBar').style.width = (i / total * 100).toFixed(0) + '%';
+    $('#progTxt').textContent = '분석 중... ' + i + ' / ' + total;
+    if (i < total) setTimeout(step, 0); else finish();
+  }
+  step();
+}
+openData().then((d) => {
+  DATA = d;
+  if (d.cur === 'USD') f0 = (v) => v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  $('#back').href = d.index;
+  $('#ttl').textContent = d.label + ' 일봉 스캔 보고서';
+  document.title = d.label + ' 일봉 스캔 보고서';
+  $('#meta').innerHTML = '<span>' + (d.cur === 'USD' ? '미국 직전 거래일 종가 기준 ' : '기준일 ') + esc(d.asof) + (d.cur === 'USD' ? '' : ' 종가') + ' · 생성 ' + esc(d.generated) + '</span><span>대상: ' + esc(d.source) + '</span>';
+  run();
+}).catch((e) => { $('#progTxt').textContent = '보고서를 열지 못했습니다: ' + e.message; $('#prog').hidden = true; });
+})();
+</script>
+</body>
+</html>

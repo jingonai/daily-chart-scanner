@@ -1,0 +1,48 @@
+name: daily-scan
+
+on:
+  schedule:
+    # UTC 일~목 23:00 = 한국 시간 월~금 08:00 (예약 실행은 몇 분~수십 분 늦게 시작될 수 있음)
+    - cron: "0 23 * * 0-4"
+  workflow_dispatch:
+    inputs:
+      markets:
+        description: "받을 시장 (kospi,kosdaq,us)"
+        default: "kospi,kosdaq,us"
+      limit:
+        description: "테스트용: 시장마다 앞의 N종목만 (0이면 전체)"
+        default: "0"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      TZ: Asia/Seoul
+      PYTHONUTF8: "1"
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: 스캔 실행
+        run: python scan.py --no-open --markets "${{ inputs.markets || 'kospi,kosdaq,us' }}" --limit "${{ inputs.limit || '0' }}"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: reports
+      - id: deploy
+        uses: actions/deploy-pages@v4
